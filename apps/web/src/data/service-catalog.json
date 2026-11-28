@@ -23,17 +23,6 @@
     ]
   },
   {
-    "id": "cards",
-    "title": "Card servicing",
-    "description": "Manage activation, limits and PIN requests.",
-    "services": [
-      "Activate debit / credit card",
-      "Credit limit increase",
-      "Debit card transaction limits",
-      "PIN management"
-    ]
-  },
-  {
     "id": "statements",
     "title": "Statements & Documents",
     "description": "Manage preferences and document requests.",

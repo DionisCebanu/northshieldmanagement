@@ -11,6 +11,12 @@ import type { CardAction } from '@/lib/card-actions';
 type Tab = CardType;
 
 export function CardsWorkspace() {
+  const { workspace } = useClient();
+  if (!workspace) return null;
+  return <CustomerCardsWorkspace key={workspace.client.id} />;
+}
+
+function CustomerCardsWorkspace() {
   const { workspace, updateCardStatus } = useClient();
   const [tab, setTab] = useState<Tab>('DEBIT');
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
@@ -20,7 +26,7 @@ export function CardsWorkspace() {
 
   if (!workspace) return null;
   const cards = workspace.cards.filter(card => card.cardType === tab);
-  const selectedCard = workspace.cards.find(card => card.id === selectedCardId) ?? null;
+  const selectedCard = cards.find(card => card.id === selectedCardId) ?? null;
 
   function selectTab(next: Tab) {
     setTab(next);
@@ -56,10 +62,10 @@ export function CardsWorkspace() {
 
       {selectedCard && <CardDetailPanel card={selectedCard} onClose={() => setSelectedCardId(null)} onPinManagement={() => setPinCardId(selectedCard.id)} onAction={action => { setModalError(null); setModal({ card: selectedCard, action }); }} />}
 
-      {pinCardId !== null && workspace.cards.find(card => card.id === pinCardId) && (
+      {pinCardId !== null && cards.find(card => card.id === pinCardId) && (
         <PinManagementModal
           key={`${workspace.client.id}:${pinCardId}`}
-          card={workspace.cards.find(card => card.id === pinCardId)!}
+          card={cards.find(card => card.id === pinCardId)!}
           client={workspace.client}
           onClose={() => setPinCardId(null)}
         />

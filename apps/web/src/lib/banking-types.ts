@@ -31,7 +31,7 @@ export type Branch = { id: string; name: string; transitNumber: string; street: 
 export type Transaction = { id: number; accountId: number; date: string; amount: number; currency: string; type: string; description: string; merchant: string | null; status: string; fraud?: boolean };
 export type ResolvedAccount = Account & { product: AccountType; branch: Branch };
 
-export type CardStatus = 'ACTIVE' | 'FROZEN' | 'LOST' | 'STOLEN' | 'FRAUD' | 'CLOSED';
+export type CardStatus = 'PENDING_ACTIVATION' | 'ACTIVE' | 'FROZEN' | 'LOST' | 'STOLEN' | 'FRAUD' | 'CLOSED';
 export type CardType = 'DEBIT' | 'CREDIT';
 
 export type CreditCardProduct = { id: number; name: string; category: string; annualFee: number; currency: string; description: string; rewardType: string };

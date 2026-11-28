@@ -1,9 +1,7 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import {
   Smartphone,
   ShieldCheck,
-  CreditCard,
   FileText,
   Search,
   ChevronRight,
@@ -17,7 +15,6 @@ import serviceCatalog from '@/data/service-catalog.json';
 const icons = {
   digital: Smartphone,
   payments: ShieldCheck,
-  cards: CreditCard,
   statements: FileText,
 } as const;
 
@@ -104,12 +101,7 @@ export function ServiceCentre() {
                     <div className="ns-sc-items">
                       {item.services.filter(service => (
                         item.title.toLowerCase().includes(q) || service.toLowerCase().includes(q)
-                      )).map(service => service === 'PIN management' ? (
-                        <Link className="ns-sc-item" key={service} to="/cards">
-                          <span>{service}<small>Open Cards</small></span>
-                          <ChevronRight size={16} />
-                        </Link>
-                      ) : (
+                      )).map(service => (
                         <button
                           className="ns-sc-item"
                           key={service}

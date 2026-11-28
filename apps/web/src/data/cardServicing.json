@@ -1,0 +1,12 @@
+{
+  "debitLimits": {
+    "atm": 500,
+    "inStore": 2000,
+    "online": 1000
+  },
+  "maximumLimits": {
+    "atm": 2000,
+    "inStore": 10000,
+    "online": 5000
+  }
+}

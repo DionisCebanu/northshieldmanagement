@@ -6,6 +6,8 @@ export type CardAction = { status: CardStatus; label: string; tone: 'primary' | 
 // actions; once reported the only remaining action is to close the card.
 export function availableActions(status: CardStatus): CardAction[] {
   switch (status) {
+    case 'PENDING_ACTIVATION':
+      return [{ status: 'CLOSED', label: 'Close card', tone: 'danger' }];
     case 'ACTIVE':
       return [
         { status: 'FROZEN', label: 'Freeze card', tone: 'secondary' },
@@ -33,6 +35,7 @@ export function availableActions(status: CardStatus): CardAction[] {
 
 export function actionDescription(status: CardStatus): string {
   switch (status) {
+    case 'PENDING_ACTIVATION': return 'Card is awaiting activation.';
     case 'FROZEN': return 'Freezing this card will temporarily block all new transactions. The card can be unfrozen later.';
     case 'ACTIVE': return 'Unfreezing this card will restore normal transaction access.';
     case 'LOST': return 'Reporting this card as lost permanently blocks normal use. It cannot be reactivated.';

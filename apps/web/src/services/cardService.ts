@@ -9,7 +9,7 @@ const CARD_STORAGE_PREFIX = 'northshield:card:';
 const ISSUED_CARD_STORE_KEY = 'northshield:card:issued';
 const seedCards = customerCardsData as unknown as CustomerCard[];
 
-type CardOverride = { status: CardStatus; dateClosed: string | null };
+type CardOverride = { status: CardStatus; dateClosed: string | null; creditLimit?: number };
 
 function loadOverride(cardId: number, cardType: CardType): CardOverride | null {
   if (typeof window === 'undefined') return null;
@@ -26,7 +26,7 @@ function saveOverride(cardId: number, cardType: CardType, override: CardOverride
   try {
     window.localStorage.setItem(`${CARD_STORAGE_PREFIX}${cardType}:${cardId}`, JSON.stringify(override));
   } catch {
-    /* ignore storage failures */
+    throw new Error('Could not save card changes.');
   }
 }
 
@@ -41,6 +41,7 @@ function allCards(): CustomerCard[] {
 
 // Freeze/Unfreeze are reversible; Lost, Stolen, Fraud and Closed block normal actions.
 const TRANSITIONS: Record<CardStatus, CardStatus[]> = {
+  PENDING_ACTIVATION: ['ACTIVE', 'CLOSED'],
   ACTIVE: ['FROZEN', 'LOST', 'STOLEN', 'FRAUD', 'CLOSED'],
   FROZEN: ['ACTIVE', 'LOST', 'STOLEN', 'FRAUD', 'CLOSED'],
   LOST: ['CLOSED'],
@@ -92,6 +93,7 @@ export async function setCardStatus(clientId: number, cardId: number, cardType: 
     throw new Error(`This card cannot be changed to ${newStatus.toLowerCase()} from its current status.`);
   }
   const update: CardOverride = {
+    ...override,
     status: newStatus,
     dateClosed: newStatus === 'CLOSED'
       ? new Date().toISOString().slice(0, 10)
@@ -142,7 +144,7 @@ export async function issueDebitCard(input: IssueDebitCardInput): Promise<Resolv
     expiryDate: generateExpiryDate(),
     dateOpened: todayISO(),
     dateClosed: null,
-    status: 'ACTIVE',
+    status: 'PENDING_ACTIVATION',
     deliveryMethod: input.deliveryMethod,
     linkedAccountId: input.linkedAccountIds[0],
     linkedAccountIds: input.linkedAccountIds,
@@ -175,7 +177,7 @@ export async function issueCreditCard(input: IssueCreditCardInput): Promise<Reso
     expiryDate: generateExpiryDate(),
     dateOpened: todayISO(),
     dateClosed: null,
-    status: 'ACTIVE',
+    status: 'PENDING_ACTIVATION',
     deliveryMethod: input.deliveryMethod,
     creditLimit: input.creditLimit,
     outstandingBalance: 0,
@@ -184,4 +186,29 @@ export async function issueCreditCard(input: IssueCreditCardInput): Promise<Reso
   issued.push(card);
   writeStore(ISSUED_CARD_STORE_KEY, issued);
   return resolveCard(card);
+}
+
+
+// Update the same card record used by the Cards workspace.
+export async function setCreditLimit(
+  clientId: number,
+  cardId: number,
+  limit: number
+): Promise<void> {
+  const cards = await getCardsByClientId(clientId);
+  const card = cards.find(item => item.id === cardId && item.cardType === 'CREDIT');
+
+  if (!card || card.cardType !== 'CREDIT' || card.status !== 'ACTIVE') {
+    throw new Error('Select an active credit card.');
+  }
+
+  if (!Number.isFinite(limit) || limit <= card.creditLimit) {
+    throw new Error('Enter a limit higher than the current limit.');
+  }
+
+  saveOverride(cardId, 'CREDIT', {
+    status: card.status,
+    dateClosed: card.dateClosed,
+    creditLimit: limit,
+  });
 }

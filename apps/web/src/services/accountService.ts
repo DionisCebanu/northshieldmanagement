@@ -1,3 +1,4 @@
+import { readStatementPostings } from './statementLedgerService';
 import accountsSeed from '@/data/accounts.json';
 import accountTypes from '@/data/accountTypes.json';
 import branches from '@/data/branches.json';
@@ -24,7 +25,15 @@ async function resolveAccount(account: Account): Promise<ResolvedAccount> {
   const product = await getAccountTypeById(account.accountTypeId);
   const branch = branches.find(item => item.id === account.branchId);
   if (!product || !branch) throw new Error('An account has missing product or branch information.');
-  return { ...account, product, branch };
+  const adjustment = readStatementPostings()
+    .filter(entry => entry.accountId === account.id && entry.customerId === account.clientId)
+    .reduce((total, entry) => total + entry.amount, 0);
+  return {
+    ...account,
+    balance: Math.round((account.balance + adjustment) * 100) / 100,
+    product,
+    branch,
+  };
 }
 
 export async function getAccountsByClientId(clientId: number): Promise<ResolvedAccount[]> {

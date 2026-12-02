@@ -10,6 +10,7 @@ import {
 import { PageHeading } from '@/components/customer/page-heading';
 import { DigitalBankingPanel } from '@/components/services/digital-banking/digital-banking-panel';
 import { StopPaymentsPanel } from '@/components/services/stop-payments/stop-payments-panel';
+import { StatementsPanel } from '@/components/services/statements/statements-panel';
 import serviceCatalog from '@/data/service-catalog.json';
 
 const icons = {
@@ -24,6 +25,7 @@ export function ServiceCentre() {
   const [selected, setSelected] = useState('');
   const [digitalService, setDigitalService] = useState('');
   const [stopService, setStopService] = useState('');
+  const [statementService, setStatementService] = useState('');
   const q = query.trim().toLowerCase();
 
   const visible = serviceCatalog.filter(categoryItem => (
@@ -40,6 +42,11 @@ export function ServiceCentre() {
           <>
             <button type="button" onClick={() => setDigitalService('')}>← Back to services</button>
             <DigitalBankingPanel initialService={digitalService} />
+          </>
+        ) : statementService ? (
+          <>
+            <button type="button" onClick={() => setStatementService('')}>← Back to services</button>
+            <StatementsPanel initialService={statementService} />
           </>
         ) : stopService ? (
           <>
@@ -111,12 +118,14 @@ export function ServiceCentre() {
                               setDigitalService(service);
                             } else if (item.id === 'payments') {
                               setStopService(service);
+                            } else if (item.id === 'statements') {
+                              setStatementService(service);
                             } else {
                               setSelected(service);
                             }
                           }}
                         >
-                          <span>{service}<small>{item.id === 'digital' || item.id === 'payments' ? 'Available' : 'Planned'}</small></span>
+                          <span>{service}<small>{item.id === 'statements' ? 'Demo' : 'Available'}</small></span>
                           <ChevronRight size={16} />
                         </button>
                       ))}

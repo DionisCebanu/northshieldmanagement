@@ -1,0 +1,51 @@
+[
+  {
+    "accountId": 1,
+    "customerId": 1,
+    "start": "2025-01-10",
+    "end": null,
+    "ownership": "personal"
+  },
+  {
+    "accountId": 2,
+    "customerId": 1,
+    "start": "2025-03-15",
+    "end": null,
+    "ownership": "personal"
+  },
+  {
+    "accountId": 3,
+    "customerId": 2,
+    "start": "2023-08-20",
+    "end": null,
+    "ownership": "personal"
+  },
+  {
+    "accountId": 4,
+    "customerId": 2,
+    "start": "2024-02-12",
+    "end": null,
+    "ownership": "personal"
+  },
+  {
+    "accountId": 5,
+    "customerId": 2,
+    "start": "2022-01-14",
+    "end": "2025-06-30",
+    "ownership": "personal"
+  },
+  {
+    "accountId": 6,
+    "customerId": 1,
+    "start": "2024-09-01",
+    "end": null,
+    "ownership": "personal"
+  },
+  {
+    "accountId": 7,
+    "customerId": 2,
+    "start": "2023-11-15",
+    "end": null,
+    "ownership": "personal"
+  }
+]

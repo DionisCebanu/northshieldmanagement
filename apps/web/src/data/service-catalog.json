@@ -1,4 +1,3 @@
-
 [
   {
     "id": "digital",
@@ -27,8 +26,9 @@
     "title": "Statements & Documents",
     "description": "Manage preferences and document requests.",
     "services": [
-      "Statement delivery preferences",
-      "Generate PDF statement",
+      "Regular statement",
+      "Custom transaction report",
+      "Proof of balance",
       "Request mailed statement",
       "Document request history"
     ]

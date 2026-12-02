@@ -28,7 +28,7 @@ export function isLendingCategory(category: string): boolean {
   return (LENDING_CATEGORIES as readonly string[]).includes(category);
 }
 export type Branch = { id: string; name: string; transitNumber: string; street: string; city: string; province: string; postalCode: string; status: string };
-export type Transaction = { id: number; accountId: number; date: string; amount: number; currency: string; type: string; description: string; merchant: string | null; status: string; fraud?: boolean };
+export type Transaction = { id: number; accountId: number; date: string; amount: number; currency: string; type: string; description: string; merchant: string | null; status: string; fraud?: boolean; balanceBefore?: number; balanceAfter?: number };
 export type ResolvedAccount = Account & { product: AccountType; branch: Branch };
 
 export type CardStatus = 'PENDING_ACTIVATION' | 'ACTIVE' | 'FROZEN' | 'LOST' | 'STOLEN' | 'FRAUD' | 'CLOSED';

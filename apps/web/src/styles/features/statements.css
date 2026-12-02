@@ -1,0 +1,18 @@
+.statements-panel { display: grid; gap: 16px; padding: 20px; }
+.statement-fields { display: grid; gap: 12px; }
+.statement-fields label { display: grid; gap: 6px; font-weight: 600; }
+.statement-fields input, .statement-fields select { padding: 10px; border: 1px solid #94a3b8; border-radius: 6px; background: transparent; color: inherit; }
+.statement-fields .statement-consent { display: flex; align-items: center; gap: 8px; }
+.statement-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.statement-actions button, .statement-print-document button { padding: 9px 14px; border: 1px solid #64748b; border-radius: 6px; }
+.statement-actions button:disabled { opacity: .5; }
+.statement-history { display: grid; gap: 10px; }
+.statement-history-record, .statement-print-document { border: 1px solid #94a3b8; border-radius: 8px; padding: 16px; }
+.statement-print-document table { width: 100%; border-collapse: collapse; }
+.statement-print-document td, .statement-print-document th { padding: 8px; text-align: left; border-bottom: 1px solid #94a3b8; }
+@media print {
+  body * { visibility: hidden; }
+  .statement-print-document, .statement-print-document * { visibility: visible; }
+  .statement-print-document { position: absolute; inset: 0; color: black; background: white; }
+  .statement-print-document button { display: none; }
+}

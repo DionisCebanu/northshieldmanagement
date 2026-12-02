@@ -16,3 +16,47 @@
   .statement-print-document { position: absolute; inset: 0; color: black; background: white; }
   .statement-print-document button { display: none; }
 }
+
+/* Statement request workspace */
+.statements-panel { max-width: 1100px; margin: 0 auto; gap: 20px; }
+.statements-panel h2 { font-size: 1.4rem; font-weight: 700; }
+.statement-intro { font-size: .875rem; opacity: .8; }
+.statement-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding: 22px; border: 1px solid #94a3b866; border-radius: 12px; }
+.statement-fields label { font-size: .875rem; }
+.statement-fields input:not([type="checkbox"]), .statement-fields select { width: 100%; min-height: 42px; border-color: #94a3b8; }
+.statement-fields input:focus, .statement-fields select:focus { outline: 2px solid #2563eb; outline-offset: 2px; }
+.statement-fields .statement-consent, .statement-fields .statement-actions, .statement-delivery-card, .statement-fields > p { grid-column: 1 / -1; }
+.statement-delivery-card { display: grid; gap: 12px; padding: 16px; border: 1px solid #94a3b866; border-radius: 10px; }
+.statement-fee { font-size: 1.1rem; font-weight: 700; }
+.statement-archive-notice { border-left: 4px solid #d97706; background: #d9770612; padding: 12px; border-radius: 4px; }
+.statement-privacy { padding: 12px; background: #64748b12; border-radius: 8px; }
+.statement-actions button, .statement-print-document button { font-weight: 600; font-size: .875rem; cursor: pointer; }
+.statement-actions button:last-child:not(:disabled) { background: #173c62; color: white; border-color: #173c62; }
+.statement-actions button:disabled { cursor: not-allowed; }
+.statement-history-record { display: grid; gap: 8px; padding: 18px; border-color: #94a3b866; }
+.statement-history-record p { font-size: .875rem; overflow-wrap: anywhere; }
+.statement-print-document { background: white; color: #17304d; padding: 24px; }
+.statement-bank-brand { display: flex; align-items: center; gap: 12px; background: #102e4f; color: white; padding: 20px; border-radius: 6px; font-size: 1.5rem; }
+.statement-demo-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0; }
+.statement-print-document table { margin: 16px 0; font-size: .875rem; }
+.statement-print-document th { background: #102e4f; color: white; }
+.statement-print-document tbody tr:nth-child(odd) { background: #f1f5f9; }
+.statement-print-document td:nth-child(n+3), .statement-print-document th:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+.statement-document-footer { margin: 24px 0 16px; border-top: 1px solid #94a3b8; padding-top: 12px; font-weight: 600; }
+@media (max-width: 700px) { .statement-fields { grid-template-columns: 1fr; padding: 12px; } .statements-panel { padding: 10px; } .statement-print-document { overflow-x: auto; } }
+@media print { .statement-print-document { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+
+/* Account lifecycle and requested-period information */
+.statement-account-information,
+.statement-period-information {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+  border: 1px solid #94a3b866;
+  border-radius: 8px;
+  font-size: .875rem;
+}
+.statement-account-information { background: #64748b12; }
+.statement-period-valid { border-left: 4px solid #16a34a; background: #16a34a12; }
+.statement-period-invalid { border-left: 4px solid #dc2626; background: #dc262612; }

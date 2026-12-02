@@ -1,3 +1,8 @@
+import { StatementPreferences } from './statement-preferences';
+import { downloadStatement } from '@/services/statementPdfService';
+import type { StatementDocument } from '@/services/statementPdfService';
+import { fulfillStatement } from '@/services/statementService';
+import { Shield } from 'lucide-react';
 import { useState } from 'react';
 import { useClient } from '@/contexts/client-context';
 import { useCallSession } from '@/contexts/call-session-context';
@@ -20,6 +25,7 @@ export function StatementsPanel({ initialService }: { initialService: string }) 
     auth.status === 'verified' && session.startedAt !== null &&
     auth.startedAt !== null && auth.startedAt >= session.startedAt;
   if (!verified) return <p>Authenticate the customer during the active call.</p>;
+  if (initialService === 'Statement delivery preferences') return <StatementPreferences key={`${customerId}-${session.startedAt}`} workspace={workspace} />;
   return <CustomerStatements key={`${customerId}-${session.startedAt}-${initialService}`} workspace={workspace} initialService={initialService} />;
 }
 
@@ -35,12 +41,28 @@ function CustomerStatements({ workspace, initialService }: { workspace: ClientWo
   const [name, setName] = useState('');
   const [type, setType] = useState('');
   const [delivery, setDelivery] = useState<Delivery>('standard');
+  const [hideAccountNumber, setHideAccountNumber] = useState(true);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [requests, setRequests] = useState(() => readRequests(client.id));
   const [preview, setPreview] = useState<{ rows: Transaction[]; balances: BalanceSnapshot[]; heading: string } | null>(null);
   const account = workspace.accounts.find(item => String(item.id) === accountId);
+  // Check the entire requested period before enabling document actions.
+  let periodError = '';
+  let periodEligible = false;
+
+  if (account && start && end) {
+    try {
+      validatePeriod(account, client.id, start, end);
+      periodEligible = true;
+    } catch (err) {
+      periodError = err instanceof Error
+        ? err.message
+        : 'Unable to validate the requested period.';
+    }
+  }
+
   const historical = Boolean(start) && isHistorical(start);
   const method = historical && delivery === 'email' ? 'standard' : delivery;
   const fee = start ? calculateFee(start, method) : 0;
@@ -55,6 +77,19 @@ function CustomerStatements({ workspace, initialService }: { workspace: ClientWo
     const rows = regular ? regular.rows : document === 'custom' ? selectTransactions(workspace.transactions, account.id, start, end, name, type) : [];
     const balances = regular ? regular.balances : document === 'balance' ? getBalanceSnapshots(account.id, start, end) : [];
     return { rows, balances, heading: `${client.firstName} ${client.lastName} — ${account.product.name} ••••${account.accountNumber.slice(-4)} — ${start} to ${end}` };
+  }
+
+  function makeDocument(data: NonNullable<typeof preview>): StatementDocument {
+    const currency = account?.currency ?? 'CAD';
+    return {
+      heading: data.heading,
+      accountNumber: account ? (hideAccountNumber ? `****${account.accountNumber.slice(-4)}` : account.accountNumber) : undefined,
+      transitNumber: account?.transitNumber,
+      title: document === 'regular' ? 'Account statement' : document === 'custom' ? 'Custom transaction report - available records only' : 'Proof of balance',
+      opening: document === 'regular' ? `${data.balances[0].balance.toFixed(2)} ${currency}` : undefined,
+      closing: document === 'regular' ? `${data.balances[1].balance.toFixed(2)} ${currency}` : undefined,
+      rows: document === 'balance' ? data.balances.map(row => ({ date: row.date, description: 'Month-end balance', amount: '', balance: `${row.balance.toFixed(2)} ${currency}` })) : data.rows.map(row => ({ date: row.date.slice(0, 10), description: row.description, amount: `${row.amount.toFixed(2)} ${row.currency}`, balance: row.balanceAfter === undefined ? 'Unavailable' : `${row.balanceAfter.toFixed(2)} ${row.currency}` })),
+    };
   }
 
   function showPreview() {
@@ -73,8 +108,8 @@ function CustomerStatements({ workspace, initialService }: { workspace: ClientWo
       if (!account) throw new Error('Select an account.');
       validatePeriod(account, client.id, start, end);
       if (!consent || !destination) throw new Error('Confirm destination and customer consent.');
-      if (!historical) prepare();
-      await saveRequest({ customerId: client.id, accountId: account.id, document, start, end, delivery: method, destination, fee, feeAccountId: Number(feeAccountId) });
+      const snapshot = historical ? undefined : makeDocument(prepare());
+      await saveRequest({ customerId: client.id, accountId: account.id, document, start, end, delivery: method, destination, fee, feeAccountId: Number(feeAccountId), hideAccountNumber, customerName: `${client.firstName} ${client.lastName}`, transactionName: name.trim(), transactionType: type, snapshot });
       setRequests(readRequests(client.id));
       setConsent(false);
       setMessage('Demo request recorded. Applicable fee posted to the selected account.');
@@ -85,7 +120,7 @@ function CustomerStatements({ workspace, initialService }: { workspace: ClientWo
   return (
     <section className="statements-panel">
       <h2>Statements &amp; Documents</h2>
-      <p>Demo only — complete statement coverage for seeded deposit accounts: October–November 2026. Other periods may have partial records.</p>
+      <p className="statement-intro">Demo only — complete statement coverage for seeded deposit accounts: October–November 2026. Other periods may have partial records.</p>
       {initialService !== 'Document request history' && (
         <div className="statement-fields" onChange={event => { if (!(event.target instanceof HTMLInputElement && event.target.type === 'checkbox')) { setPreview(null); setConsent(false); } }}>
           <label>Account
@@ -94,6 +129,15 @@ function CustomerStatements({ workspace, initialService }: { workspace: ClientWo
               {workspace.accounts.map(item => <option key={item.id} value={item.id}>{item.product.name} ••••{item.accountNumber.slice(-4)}</option>)}
             </select>
           </label>
+          {account && (
+            <div className="statement-account-information">
+              <strong>Account opened</strong>
+              <span>{account.dateOpened}</span>
+              {account.dateClosed && (
+                <span>Account closed: {account.dateClosed}</span>
+              )}
+            </div>
+          )}
           <label>Document type
             <select value={document} onChange={event => setDocument(event.target.value as DocumentType)}>
               <option value="regular">Regular statement</option>
@@ -103,6 +147,19 @@ function CustomerStatements({ workspace, initialService }: { workspace: ClientWo
           </label>
           <label>Start date<input type="date" value={start} onChange={event => setStart(event.target.value)} /></label>
           <label>End date<input type="date" value={end} onChange={event => setEnd(event.target.value)} /></label>
+          {account && start && end && (
+            <div
+              className={`statement-period-information ${periodEligible ? 'statement-period-valid' : 'statement-period-invalid'}`}
+              role="status"
+            >
+              <strong>{periodEligible ? 'Account period eligible' : 'Request not eligible'}</strong>
+              {periodEligible ? (
+                <span>The account was not joint during the requested period.</span>
+              ) : (
+                <span>{periodError}</span>
+              )}
+            </div>
+          )}
           {document === 'custom' && <StatementFilters name={name} setName={setName} type={type} setType={setType} />}
           <StatementDelivery delivery={method} setDelivery={setDelivery} historical={historical} destination={destination} fee={fee} />
           {fee > 0 && (
@@ -115,10 +172,16 @@ function CustomerStatements({ workspace, initialService }: { workspace: ClientWo
               </select>
             </label>
           )}
+          <label className="statement-consent statement-privacy">
+            <input type="checkbox" checked={hideAccountNumber} onChange={event => {
+              setHideAccountNumber(event.target.checked);
+              setConsent(false);
+            }} />Hide full account number on document (show last four digits only).
+          </label>
           <label className="statement-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} onClick={event => event.stopPropagation()} />Customer confirms destination, quoted fees and retrieval conditions.</label>
           <div className="statement-actions">
-            <button onClick={showPreview} disabled={historical}>Preview document</button>
-            <button onClick={submit} disabled={!consent || busy}>Submit demo request</button>
+            <button onClick={showPreview} disabled={historical || !periodEligible}>Preview document</button>
+            <button onClick={submit} disabled={!consent || busy || !periodEligible}>Submit demo request</button>
           </div>
         </div>
       )}
@@ -126,7 +189,8 @@ function CustomerStatements({ workspace, initialService }: { workspace: ClientWo
       {message && <p role="status">{message}</p>}
       {preview && (
         <section className="statement-print-document">
-          <h2>NorthShield Bank — Demonstration</h2>
+          <div className="statement-bank-brand"><Shield size={36} /><strong>NorthShield Bank</strong></div>
+          <p className="statement-demo-label">Demonstration document</p>
           <p>{preview.heading}</p>
           <p>{document === 'custom' ? 'Custom transaction report — available records only' : document === 'regular' ? 'Account statement — demo' : 'Proof of balance'}</p>
           {document === 'regular' && (
@@ -171,12 +235,23 @@ function CustomerStatements({ workspace, initialService }: { workspace: ClientWo
           {document === 'custom' && (
             <p>Balances include all posted activity, even transactions excluded by filters. — means unavailable.</p>
           )}
+          <footer className="statement-document-footer">
+            Account: {makeDocument(preview).accountNumber} · Transit: {account?.transitNumber}
+          </footer>
+          <button onClick={() => downloadStatement(makeDocument(preview), "northshield-statement.pdf")}>Download PDF</button>
           <button onClick={() => window.print()}>Print / Save as PDF</button>
         </section>
       )}
-      <StatementRequestHistory requests={requests} resolve={async (id, found) => {
+      <StatementRequestHistory requests={requests} fulfill={id => {
         try {
-          resolveHistorical(client.id, id, found);
+          fulfillStatement(client.id, id);
+          setRequests(readRequests(client.id));
+        } catch (err) {
+          setError(err instanceof Error ? err.message : 'Dispatch failed.');
+        }
+      }} resolve={async (id, found) => {
+        try {
+          await resolveHistorical(client.id, id, found);
           setRequests(readRequests(client.id));
           await reloadWorkspace();
         } catch (err) {

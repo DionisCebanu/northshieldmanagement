@@ -1,5 +1,7 @@
+import type { StatementDocument } from './statementPdfService';
 import { getAccountById } from './accountService';
 import { postStatementEntry, readStatementPostings } from './statementLedgerService';
+import archive from '@/data/statementArchive.json';
 import settings from '@/data/statementSettings.json';
 import snapshots from '@/data/statementBalanceSnapshots.json';
 import { validateOwnership } from './accountOwnershipService';
@@ -20,6 +22,15 @@ export type StatementRequest = {
   destination: string;
   fee: number;
   refund: number;
+  snapshot?: StatementDocument;
+  hideAccountNumber?: boolean;
+  customerName?: string;
+  transactionName?: string;
+  transactionType?: string;
+  retrievalAt?: string;
+  retrievalBy?: string;
+  fulfilledAt?: string;
+  fulfilledBy?: string;
   feeAccountId?: number;
   status: string;
   employee: string;
@@ -84,6 +95,7 @@ export function readRequests(customerId: number): StatementRequest[] {
 }
 
 export async function saveRequest(input: Omit<StatementRequest, 'id' | 'refund' | 'status' | 'employee' | 'createdAt' | 'updatedAt'>): Promise<void> {
+  if (!isHistorical(input.start) && !input.snapshot) throw new Error('Document snapshot required.');
   if (isHistorical(input.start) && input.delivery === 'email') {
     throw new Error('Historical requests require physical mail.');
   }
@@ -117,10 +129,51 @@ export async function saveRequest(input: Omit<StatementRequest, 'id' | 'refund' 
   window.localStorage.setItem(key(input.customerId), JSON.stringify([request, ...readRequests(input.customerId)]));
 }
 
-export function resolveHistorical(customerId: number, id: string, found: boolean): void {
+export async function resolveHistorical(customerId: number, id: string, found: boolean): Promise<void> {
   const requests = readRequests(customerId);
   const request = requests.find(item => item.id === id);
   if (!request || request.status !== 'Pending retrieval') throw new Error('Request is not pending retrieval.');
+  const account = await getAccountById(request.accountId);
+  if (!account) throw new Error('Account not found.');
+  validatePeriod(account, customerId, request.start, request.end);
+
+  // Only exact archived periods are supported in this demo.
+  const record = archive.find(row =>
+    row.customerId === customerId && row.accountId === account.id &&
+    row.start === request.start && row.end === request.end
+  );
+  // A completed search without a matching archive automatically refunds the fee.
+  found = found && Boolean(record);
+  if (found && record) {
+    let cents = Math.round(record.opening * 100);
+    const money = (value: number) => `${value.toFixed(2)} ${account.currency}`;
+    const rows = record.rows.map(row => {
+      cents += Math.round(row.amount * 100);
+      return { ...row, balance: money(cents / 100) };
+    });
+    if (cents !== Math.round(record.closing * 100)) {
+      throw new Error('Archived ledger does not reconcile.');
+    }
+    const filtered = rows.filter(row =>
+      row.description.toLowerCase().includes((request.transactionName ?? '').toLowerCase()) &&
+      (!request.transactionType || row.type === request.transactionType)
+    );
+    request.snapshot = {
+      title: request.document === 'balance' ? 'Proof of balance' :
+        request.document === 'custom' ? 'Custom transaction report' : 'Account statement',
+      heading: `${request.customerName ?? 'Customer'} | ${account.product.name} | ${request.start} to ${request.end}`,
+      accountNumber: request.hideAccountNumber === false ? account.accountNumber : `****${account.accountNumber.slice(-4)}`,
+      transitNumber: account.transitNumber,
+      opening: request.document === 'regular' ? money(record.opening) : undefined,
+      closing: request.document === 'regular' ? money(record.closing) : undefined,
+      rows: request.document === 'balance' ? [{ date: record.end, description: 'Month-end balance', amount: '', balance: money(record.closing) }] :
+        (request.document === 'custom' ? filtered : rows).map(row => ({
+          date: row.date, description: row.description, amount: money(row.amount), balance: row.balance
+        })),
+    };
+  }
+  request.retrievalAt = new Date().toISOString();
+  request.retrievalBy = demoEmployee.id;
   const debit = readStatementPostings().find(entry =>
     entry.requestId === id && entry.customerId === customerId && entry.kind === 'fee'
   );
@@ -200,4 +253,18 @@ export function getRegularStatement(
       { accountId, date: end, balance: balanceAt(end) },
     ],
   };
+}
+
+// Fulfillment is explicitly simulated; no email or postal provider is called.
+export function fulfillStatement(customerId: number, id: string): void {
+  const requests = readRequests(customerId);
+  const request = requests.find(row => row.id === id);
+  if (!request || !['Submitted', 'Ready for delivery'].includes(request.status) || !request.snapshot) {
+    throw new Error('A verified document is required before dispatch.');
+  }
+  request.status = request.delivery === 'email' ? 'Sent by email (demo)' : 'Mailed (demo)';
+  request.fulfilledAt = new Date().toISOString();
+  request.fulfilledBy = demoEmployee.id;
+  request.updatedAt = request.fulfilledAt;
+  localStorage.setItem(key(customerId), JSON.stringify(requests));
 }

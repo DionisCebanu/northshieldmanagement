@@ -1,0 +1,30 @@
+[
+  {
+    "customerId": 2,
+    "accountId": 3,
+    "start": "2018-11-01",
+    "end": "2018-11-30",
+    "opening": 4200,
+    "closing": 4785,
+    "rows": [
+      {
+        "date": "2018-11-05",
+        "description": "Payroll deposit",
+        "amount": 1200,
+        "type": "PAYROLL"
+      },
+      {
+        "date": "2018-11-12",
+        "description": "Utility bill",
+        "amount": -115,
+        "type": "BILL_PAYMENT"
+      },
+      {
+        "date": "2018-11-20",
+        "description": "Transfer to savings",
+        "amount": -500,
+        "type": "INTERNAL_TRANSFER"
+      }
+    ]
+  }
+]

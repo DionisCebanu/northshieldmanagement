@@ -10,7 +10,7 @@ type Props = {
 
 export function StatementDelivery({ delivery, setDelivery, historical, destination, fee }: Props) {
   return (
-    <div className="statement-fields">
+    <div className="statement-delivery-card">
       <label>Delivery method
         <select value={delivery} onChange={event => setDelivery(event.target.value as Delivery)}>
           <option value="email" disabled={historical}>Secure email link — free</option>
@@ -19,8 +19,8 @@ export function StatementDelivery({ delivery, setDelivery, historical, destinati
         </select>
       </label>
       <p>Registered destination: {destination}</p>
-      <p>Quoted fee: ${fee.toFixed(2)} CAD</p>
-      {historical && <p>Best effort retrieval. Delivery starts after retrieval. Full fee refundable if not found.</p>}
+      <p className="statement-fee">Quoted fee: ${fee.toFixed(2)} CAD</p>
+      {historical && <div className="statement-archive-notice"><strong>Historical retrieval — $25</strong><p>Best effort only. Delivery begins after retrieval. Full fee refundable if not found.</p></div>}
     </div>
   );
 }

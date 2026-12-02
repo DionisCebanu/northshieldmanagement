@@ -26,6 +26,7 @@
     "title": "Statements & Documents",
     "description": "Manage preferences and document requests.",
     "services": [
+      "Statement delivery preferences",
       "Regular statement",
       "Custom transaction report",
       "Proof of balance",

@@ -1,0 +1,32 @@
+/* Feature styles and shared overrides in their original cascade order.
+   Keep the interleaved shared imports here to preserve existing precedence. */
+@import "./customers/customer-overview.css";
+@import "../components/panels-tables.css";
+@import "../layout/footer-details.css";
+@import "./customers/customer-profile.css";
+@import "./transactions/transactions.css";
+@import "../responsive/core.css";
+@import "./customers/profile-editing.css";
+@import "./transactions/transfers.css";
+@import "./cards/cards.css";
+@import "../components/modals.css";
+@import "../responsive/transfers-cards.css";
+@import "./accounts/banking-products.css";
+@import "./transactions/bill-payments.css";
+@import "../responsive/products.css";
+@import "./security/disputes.css";
+@import "./customers/offers.css";
+@import "./customers/notes-legacy.css";
+@import "./security/fraud-security.css";
+@import "../responsive/fraud-offers.css";
+@import "./customers/customer-search.css";
+@import "./customers/customer-notes.css";
+@import "./call-management/incoming-alert.css";
+@import "./cards/pin-management.css";
+@import "./call-management/call-controls.css";
+@import "./call-management/customer-auth.css";
+@import "./service-centre/service-centre.css";
+@import "./service-centre/digital-banking.css";
+@import "./service-centre/stop-payments.css";
+@import "./cards/card-servicing.css";
+@import "./service-centre/statements.css";

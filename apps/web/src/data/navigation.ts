@@ -9,5 +9,5 @@ export const navigationItems = [
   { path: '/services', label: 'Service Center', icon: 'requests' },
   { path: '/fraud-security', label: 'Fraud & Security', icon: 'security' },
   { path: '/products', label: 'Products', icon: 'products' },
-  { path: '/reports', label: 'Reports', icon: 'reports' },
+  /* { path: '/reports', label: 'Reports', icon: 'reports' }, */
 ] as const;
